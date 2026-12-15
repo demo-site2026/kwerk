@@ -38,8 +38,8 @@
 #  Périmètre :
 #    - kwerk-repo-mirror-…  : git clone --mirror (toutes branches preprod+gh-pages
 #                             + historique), tar.gz. Restore : tar xzf … && git clone kwerk.git
-#    - kwerk-preprod-content-… : git archive preprod → contenu déployé parcourable.
-#    - kwerk-prod-content-…    : git archive gh-pages → PROD (version stable) parcourable.
+#    - kwerk-preprod-content-… : git archive preprod → contenu EN LIGNE (kwerk.fr = preprod).
+#    (plus d'archive gh-pages séparée depuis le 15/12/2026 : branche périmée, gardée dans le mirror)
 #  Rétention : prune-2 (on garde les 2 plus récents PAR TYPE).
 #  Hors périmètre : .archives-images-20260615/ (originaux pré-optim, déjà copiés hors-site).
 # =============================================================================
@@ -100,7 +100,7 @@ fi
 echo "   branches :"; git --git-dir="$MIRROR" for-each-ref --format='     %(refname:short)' refs/heads
 SHA="$(git --git-dir="$MIRROR" rev-parse --short preprod)"
 SHA_PROD="$(git --git-dir="$MIRROR" rev-parse --short gh-pages 2>/dev/null || echo '-')"
-echo "   preprod = $SHA   |   gh-pages (prod) = $SHA_PROD"
+echo "   preprod (= en ligne) = $SHA   |   gh-pages (périmée) = $SHA_PROD"
 
 # ---------------- 1bis) Le dépôt a-t-il bougé ? ----------------
 # Empreinte de TOUTES les références, pas seulement preprod/gh-pages : une branche ou un tag qui
@@ -132,25 +132,15 @@ echo "→ archive contenu preprod déployé…"
 git --git-dir="$MIRROR" archive --format=tar.gz \
   --prefix=kwerk-preprod/ preprod -o "$DEST/kwerk-preprod-content-$STAMP.tar.gz"
 
-# ---------------- 2bis) Contenu PROD (gh-pages) — version stable ----------------
-# gh-pages = ce qui est promu puis copié sur le serveur de prod (racine du domaine).
-# Version stable « qui ne doit pas sauter » → archive parcourable dédiée.
-PROD_ARCHIVE=""
-if [ "$SHA_PROD" != "-" ]; then
-  echo "→ archive contenu PROD (gh-pages) déployé…"
-  git --git-dir="$MIRROR" archive --format=tar.gz \
-    --prefix=kwerk-prod/ gh-pages -o "$DEST/kwerk-prod-content-$STAMP.tar.gz"
-  PROD_ARCHIVE="$DEST/kwerk-prod-content-$STAMP.tar.gz"
-else
-  echo "⚠️  branche gh-pages absente du miroir — pas d'archive prod dédiée."
-fi
-
+# ---------------- 2bis) Plus d'archive « prod » séparée (retirée le 15/12/2026) ----------------
+# kwerk.fr est déployé DEPUIS preprod (05/10 et 15/12/2026) : l'archive preprod EST le contenu en
+# ligne. L'ancienne archive gh-pages figeait la version du 08/07 (8bf03c9) : 241 Mo recopiés à
+# chaque passage pour rien. gh-pages reste restaurable depuis le repo-mirror (toutes branches).
 # ---------------- Vérification intégrité ----------------
 echo "→ vérification gzip…"
-gzip -t "$DEST/kwerk-repo-mirror-$STAMP.tar.gz" "$DEST/kwerk-preprod-content-$STAMP.tar.gz" ${PROD_ARCHIVE:+"$PROD_ARCHIVE"}
+gzip -t "$DEST/kwerk-repo-mirror-$STAMP.tar.gz" "$DEST/kwerk-preprod-content-$STAMP.tar.gz"
 echo "   repo-mirror    : $(du -h "$DEST/kwerk-repo-mirror-$STAMP.tar.gz" | cut -f1)"
 echo "   preprod-content: $(du -h "$DEST/kwerk-preprod-content-$STAMP.tar.gz" | cut -f1)"
-[ -n "$PROD_ARCHIVE" ] && echo "   prod-content   : $(du -h "$PROD_ARCHIVE" | cut -f1)"
 
 # ---------------- Rétention prune-2 (par type) ----------------
 prune_type() {
@@ -163,7 +153,6 @@ prune_type() {
 echo "→ rétention prune-2…"
 prune_type "kwerk-repo-mirror"
 prune_type "kwerk-preprod-content"
-prune_type "kwerk-prod-content"
 
 # État retenu seulement maintenant : si une archive avait échoué, le prochain passage
 # doit refaire le travail, pas le considérer comme fait.
@@ -174,7 +163,7 @@ echo "$STATE" > "$STATE_FILE"
 python3 /data/backups/_lib/manifest.py write --project kwerk --dest "$DEST" \
   --frequence "quotidien (si changement)" --retention "prune-2" \
   --offsite "originaux images → My Cloud Home (.34) ; code/contenu = GitHub" \
-  --note "repo-mirror (preprod+gh-pages+historique) + contenu preprod ($SHA) + contenu PROD gh-pages ($SHA_PROD, version stable). Backup via backup.sh." \
+  --note "repo-mirror (toutes branches + historique) + contenu preprod ($SHA) = contenu en ligne sur kwerk.fr. Backup via backup.sh." \
   >/dev/null || echo "   ⚠ manifest non mis à jour" >&2
 
 echo "✅ Terminé — total kwerk suivi : $(ls -1 "$DEST"/kwerk-*-*.tar.gz | wc -l) archives."

@@ -36,8 +36,11 @@ Ces règles valent pour chaque demande, sans que le client ait à les rappeler.
 - **Après chaque push** : attendre le déploiement (1 à 2 min), vérifier en ligne (`curl` ou
   navigateur), puis donner au client un lien avec `?v=N`, ou lui conseiller la navigation privée.
   Le client voit souvent une version en cache et croit que rien n'a changé.
-- **Push** : utiliser le remote SSH `git@github.com:demo-site2026/kwerk.git` (le HTTPS échoue sur
-  cette configuration). Sur un nouvel ordinateur, créer une clé SSH et l'ajouter au compte GitHub.
+- **Push** : `git push origin preprod`, avec le remote `origin` tel qu'il est configuré (HTTPS
+  `https://github.com/demo-site2026/kwerk.git`, authentifié par `gh`). Sur le minipc, le SSH
+  `git@github.com:…` **échoue** (« Please make sure you have the correct access rights », constaté
+  le 15/12/2026). Sur un autre ordinateur, si le HTTPS est refusé, passer par une clé SSH ajoutée
+  au compte GitHub.
 - **Mise en prod** : au passage sur www.kwerk.fr, le dev doit déployer `.htaccess` (redirections
   301 de `maison-kwerk` vers `experience-kwerk`).
 

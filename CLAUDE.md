@@ -7,6 +7,9 @@ Aucun outil à installer, **aucun Cloudflare**. Prévisualisation locale : `pyth
 > Ne l'ouvrir qu'en cas de besoin précis : encoder une vidéo, comprendre le tampon `?v=`, débusquer
 > une image faussement orpheline, préparer une promotion.
 
+> Suivi : conversion Google Ads → skill `google-ads` ; GA4, GTM, demande de contact mal comptée → skill `analytics-gtm`.
+> À charger avant de conclure ou de guider dans l'interface.
+
 ## Méthode de travail avec le client
 
 Ces règles valent pour chaque demande, sans que le client ait à les rappeler.
